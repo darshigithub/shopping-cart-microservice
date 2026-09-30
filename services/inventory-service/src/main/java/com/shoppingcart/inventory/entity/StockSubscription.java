@@ -1,0 +1,3 @@
+package com.shoppingcart.inventory.entity;
+import jakarta.persistence.*; import java.time.Instant;
+@Entity @Table(name="stock_subscriptions",uniqueConstraints=@UniqueConstraint(name="uk_stock_subscription",columnNames={"product_id","email"})) public class StockSubscription { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @Column(name="product_id",nullable=false) private Long productId; @Column(nullable=false,length=191) private String email; @Column(name="created_at",nullable=false) private Instant createdAt; protected StockSubscription(){} public StockSubscription(Long productId,String email){this.productId=productId;this.email=email;} @PrePersist void created(){createdAt=Instant.now();} public String getEmail(){return email;} }

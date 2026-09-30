@@ -1,0 +1,115 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: api-gateway
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: user-service-health
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/_health/user
+              filters:
+                - SetPath=/actuator/health
+            - id: catalog-service-health
+              uri: ${CATALOG_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/_health/catalog
+              filters:
+                - SetPath=/actuator/health
+            - id: inventory-service-health
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/_health/inventory
+              filters:
+                - SetPath=/actuator/health
+            - id: cart-service-health
+              uri: ${CART_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/_health/cart
+              filters:
+                - SetPath=/actuator/health
+            - id: order-service-health
+              uri: ${ORDER_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/_health/order
+              filters:
+                - SetPath=/actuator/health
+            - id: notification-service-health
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/_health/notification
+              filters:
+                - SetPath=/actuator/health
+            - id: payment-service-health
+              uri: ${PAYMENT_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/_health/payment
+              filters:
+                - SetPath=/actuator/health
+            - id: user-service
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/auth/**,/api/users/**
+            - id: catalog-service
+              uri: ${CATALOG_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/products/**,/api/categories/**
+            - id: inventory-service
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/inventory/**
+            - id: cart-service
+              uri: ${CART_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/carts/**
+            - id: order-service
+              uri: ${ORDER_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/orders/**
+            - id: payment-service
+              uri: ${PAYMENT_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/payments/**
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/contact/**
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - ${FRONTEND_ORIGIN:http://localhost:3000}
+                  - ${FRONTEND_DEV_ORIGIN:http://localhost:5173}
+                allowedMethods: "*"
+                allowedHeaders: "*"
+                allowCredentials: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:shopping-cart-poc}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true
+    gateway:
+      access: read-only
+
+info:
+  app:
+    name: ${spring.application.name}
+    phase: user-auth

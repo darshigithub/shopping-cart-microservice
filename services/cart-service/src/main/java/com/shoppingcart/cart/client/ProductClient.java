@@ -1,0 +1,3 @@
+package com.shoppingcart.cart.client;
+import java.math.BigDecimal; import org.springframework.beans.factory.annotation.Value; import org.springframework.stereotype.Component; import org.springframework.web.client.RestClient;
+@Component public class ProductClient { private final RestClient client; public ProductClient(@Value("${app.catalog-url}") String url){client=RestClient.builder().baseUrl(url).build();} public Product get(Long id){return client.get().uri("/api/products/{id}",id).retrieve().body(Product.class);} public record Product(Long id,String name,String category,String description,BigDecimal price,String imageUrl){} }

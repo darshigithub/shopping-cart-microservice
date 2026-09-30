@@ -1,0 +1,3 @@
+package com.shoppingcart.inventory.repository;
+import com.shoppingcart.inventory.entity.InventoryItem; import java.util.*; import jakarta.persistence.LockModeType; import org.springframework.data.jpa.repository.*; import org.springframework.data.repository.query.Param;
+public interface InventoryItemRepository extends JpaRepository<InventoryItem,Long>{ Optional<InventoryItem> findByProductId(Long productId); boolean existsByProductId(Long productId); @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select i from InventoryItem i where i.productId in :ids order by i.productId") List<InventoryItem> lockAllByProductIds(@Param("ids") Collection<Long> ids); }

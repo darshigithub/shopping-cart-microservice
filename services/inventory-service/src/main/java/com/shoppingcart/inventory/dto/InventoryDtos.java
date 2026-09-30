@@ -1,0 +1,3 @@
+package com.shoppingcart.inventory.dto;
+import jakarta.validation.Valid; import jakarta.validation.constraints.*; import java.time.Instant; import java.util.*;
+public final class InventoryDtos { private InventoryDtos(){} public record StockResponse(Long productId,int availableQuantity,int reservedQuantity){} public record StockCommand(@Min(1) int quantity){} public record ReservationLineRequest(@NotNull Long productId,@Min(1) int quantity){} public record ReservationRequest(@NotEmpty List<@Valid ReservationLineRequest> lines){} public record ReservationResponse(UUID reservationId,String status,Instant expiresAt){} public record SubscriptionResponse(Long productId,String email){} }

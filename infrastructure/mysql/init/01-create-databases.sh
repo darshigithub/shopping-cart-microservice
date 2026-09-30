@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+mysql --protocol=socket -uroot -p"${MYSQL_ROOT_PASSWORD}" <<EOSQL
+CREATE DATABASE IF NOT EXISTS user_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS catalog_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS inventory_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS cart_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS order_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS payment_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE USER IF NOT EXISTS 'user_service'@'%' IDENTIFIED BY '${USER_DB_PASSWORD}';
+CREATE USER IF NOT EXISTS 'catalog_service'@'%' IDENTIFIED BY '${CATALOG_DB_PASSWORD}';
+CREATE USER IF NOT EXISTS 'inventory_service'@'%' IDENTIFIED BY '${INVENTORY_DB_PASSWORD}';
+CREATE USER IF NOT EXISTS 'cart_service'@'%' IDENTIFIED BY '${CART_DB_PASSWORD}';
+CREATE USER IF NOT EXISTS 'order_service'@'%' IDENTIFIED BY '${ORDER_DB_PASSWORD}';
+CREATE USER IF NOT EXISTS 'payment_service'@'%' IDENTIFIED BY '${PAYMENT_DB_PASSWORD}';
+
+GRANT ALL PRIVILEGES ON user_db.* TO 'user_service'@'%';
+GRANT ALL PRIVILEGES ON catalog_db.* TO 'catalog_service'@'%';
+GRANT ALL PRIVILEGES ON inventory_db.* TO 'inventory_service'@'%';
+GRANT ALL PRIVILEGES ON cart_db.* TO 'cart_service'@'%';
+GRANT ALL PRIVILEGES ON order_db.* TO 'order_service'@'%';
+GRANT ALL PRIVILEGES ON payment_db.* TO 'payment_service'@'%';
+FLUSH PRIVILEGES;
+EOSQL
