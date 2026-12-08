@@ -136,12 +136,13 @@ The `-v` form permanently deletes the Compose-managed MySQL and Kafka data volum
 | Order Service | `http://localhost:8085` |
 | Notification Service | `http://localhost:8086` |
 | Kafka monitoring UI | `http://localhost:8087` |
+| Payment Service | `http://localhost:8088` |
 | MySQL host access | `127.0.0.1:3307` by default |
 | Kafka | internal Compose network only at `kafka:9092` |
 
 Kafbat UI is a free open-source Kafka dashboard. It is bound to localhost and configured read-only for safe inspection of topics, messages, partitions, offsets, and the `notification-service` consumer group.
 
-Swagger UI is available at `http://localhost:<service-port>/swagger-ui.html` for ports 8081 through 8086. The generated OpenAPI document is at `/v3/api-docs` on each business service.
+Swagger UI is available at `http://localhost:<service-port>/swagger-ui.html` for ports 8081 through 8086 and 8088. The generated OpenAPI document is at `/v3/api-docs` on each business service.
 
 Gateway foundation health routes are:
 

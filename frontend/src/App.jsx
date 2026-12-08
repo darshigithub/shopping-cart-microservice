@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { api } from './api/client';
 import { Toast } from './components/common/Ui';
 import Footer from './components/layout/Footer';
@@ -25,19 +25,24 @@ export default function App() {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState('UPI');
+  const [paymentMethod, setPaymentMethod] = useState('COD');
 
   const token = session?.accessToken;
+
   const categories = useMemo(
-    () => ['All', ...Array.from(new Set(products.map((product) => product.category))).sort()],
+    () => ['All', ...Array.from(new Set(products.map((p) => p.category))).sort()],
     [products],
   );
+
   const visibleProducts = useMemo(() => {
     const search = query.trim().toLowerCase();
     return products.filter((product) => {
       const matchesCategory = category === 'All' || product.category === category;
-      const matchesSearch = !search || [product.name, product.category, product.description]
-        .some((value) => value?.toLowerCase().includes(search));
+      const matchesSearch =
+        !search ||
+        [product.name, product.category, product.description].some((value) =>
+          value?.toLowerCase().includes(search),
+        );
       return matchesCategory && matchesSearch;
     });
   }, [products, query, category]);
@@ -49,13 +54,15 @@ export default function App() {
   }
 
   async function loadInventory(items) {
-    const pairs = await Promise.all(items.map(async (product) => {
-      try {
-        return [product.id, await api(`/api/inventory/${product.id}`)];
-      } catch {
-        return [product.id, { productId: product.id, availableQuantity: 0, reservedQuantity: 0 }];
-      }
-    }));
+    const pairs = await Promise.all(
+      items.map(async (product) => {
+        try {
+          return [product.id, await api(`/api/inventory/${product.id}`)];
+        } catch {
+          return [product.id, { productId: product.id, availableQuantity: 0, reservedQuantity: 0 }];
+        }
+      }),
+    );
     setInventory(Object.fromEntries(pairs));
   }
 
@@ -118,7 +125,12 @@ export default function App() {
   async function authenticate(mode, form) {
     setBusy('auth');
     try {
-      if (mode === 'register') await api('/api/auth/register', { method: 'POST', body: JSON.stringify(form) });
+      if (mode === 'register') {
+        await api('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+      }
       const auth = await api('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email: form.email, password: form.password }),
@@ -134,16 +146,21 @@ export default function App() {
     }
   }
 
-  async function addToCart(productId) {
+  async function addToCart(productId, quantity = 1) {
     if (!token) {
       setView('auth');
-      flash('Sign in to add products to your cart.', 'info');
+      flash('Please sign in or create an account to add items to your cart.', 'info');
       return;
     }
     setBusy(`add-${productId}`);
     try {
-      setCart(await api(`/api/carts/me/items/${productId}`, { method: 'POST', body: JSON.stringify({ quantity: 1 }) }, token));
-      flash('Added to your cart.');
+      const updatedCart = await api(
+        `/api/carts/me/items/${productId}`,
+        { method: 'POST', body: JSON.stringify({ quantity }) },
+        token,
+      );
+      setCart(updatedCart);
+      flash(`Added ${quantity > 1 ? `${quantity} items` : 'item'} to your cart.`);
     } catch (error) {
       flash(error.message, 'error');
     } finally {
@@ -155,7 +172,13 @@ export default function App() {
     if (quantity < 1) return removeFromCart(productId);
     setBusy(`cart-${productId}`);
     try {
-      setCart(await api(`/api/carts/me/items/${productId}`, { method: 'PUT', body: JSON.stringify({ quantity }) }, token));
+      setCart(
+        await api(
+          `/api/carts/me/items/${productId}`,
+          { method: 'PUT', body: JSON.stringify({ quantity }) },
+          token,
+        ),
+      );
     } catch (error) {
       flash(error.message, 'error');
     } finally {
@@ -168,7 +191,7 @@ export default function App() {
     try {
       await api(`/api/carts/me/items/${productId}`, { method: 'DELETE' }, token);
       await refreshCart();
-      flash('Product removed from cart.', 'info');
+      flash('Product removed from your cart.', 'info');
     } catch (error) {
       flash(error.message, 'error');
     } finally {
@@ -179,11 +202,24 @@ export default function App() {
   async function checkout() {
     setBusy('checkout');
     try {
-      const order = await api('/api/orders/checkout', { method: 'POST', body: JSON.stringify({ paymentMethod }) }, token);
-      if (order.status === 'CONFIRMED') setCart(emptyCart);
+      const order = await api(
+        '/api/orders/checkout',
+        { method: 'POST', body: JSON.stringify({ paymentMethod }) },
+        token,
+      );
+      if (order.status === 'CONFIRMED' || order.status === 'PLACED') {
+        setCart(emptyCart);
+      }
       await Promise.all([refreshOrders(), refreshCatalog()]);
       setView('orders');
-      flash(order.status === 'CONFIRMED' ? `Payment successful. Order ${order.id.slice(0, 8)} is confirmed.` : `Payment failed for order ${order.id.slice(0, 8)}. Your cart is still available.`, order.status === 'CONFIRMED' ? 'success' : 'error');
+      if (order.status === 'CONFIRMED' || order.status === 'PLACED') {
+        flash(`Order #${order.id.slice(0, 8).toUpperCase()} placed successfully!`);
+      } else {
+        flash(
+          `Payment authorization failed for order #${order.id.slice(0, 8)}. Your cart items have been preserved.`,
+          'error',
+        );
+      }
     } catch (error) {
       flash(error.message, 'error');
     } finally {
@@ -196,7 +232,7 @@ export default function App() {
     try {
       await api(`/api/orders/${orderId}/cancel`, { method: 'POST' }, token);
       await refreshOrders();
-      flash('Order cancelled.', 'info');
+      flash('Order has been cancelled.', 'info');
     } catch (error) {
       flash(error.message, 'error');
     } finally {
@@ -211,14 +247,44 @@ export default function App() {
 
   async function saveProduct(form, editingId) {
     setBusy('product-save');
+    let createdProduct = null;
     try {
-      const payload = { name: form.name.trim(), category: form.category.trim(), description: form.description.trim(), price: Number(form.price), imageUrl: form.imageUrl.trim() };
-      const product = await api(editingId ? `/api/products/${editingId}` : '/api/products', { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) }, token);
-      if (!editingId && Number(form.initialStock) > 0) {
-        await api(`/api/inventory/${product.id}/restock`, { method: 'PUT', body: JSON.stringify({ quantity: Number(form.initialStock) }) }, token);
+      const payload = {
+        name: form.name.trim(),
+        category: form.category.trim(),
+        description: form.description.trim(),
+        price: Number(form.price),
+        imageUrl: form.imageUrl.trim(),
+      };
+
+      createdProduct = await api(
+        editingId ? `/api/products/${editingId}` : '/api/products',
+        { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) },
+        token,
+      );
+
+      // If this is a new product and an initial stock was specified
+      const initialStockQty = Number(form.initialStock);
+      if (!editingId && initialStockQty > 0) {
+        try {
+          await api(
+            `/api/inventory/${createdProduct.id}/restock`,
+            { method: 'PUT', body: JSON.stringify({ quantity: initialStockQty }) },
+            token,
+          );
+        } catch (stockError) {
+          // Explicit partial failure handling as required by Section 7
+          await refreshCatalog();
+          flash(
+            `Product "${createdProduct.name}" was created in Catalog, but initial inventory stock failed: ${stockError.message}. You can restock it from the Inventory view.`,
+            'warning',
+          );
+          return true;
+        }
       }
+
       await refreshCatalog();
-      flash(editingId ? 'Product updated.' : 'Product created and added to the storefront.');
+      flash(editingId ? 'Product listing updated successfully.' : 'New product created and added to the store.');
       return true;
     } catch (error) {
       flash(error.message, 'error');
@@ -229,12 +295,11 @@ export default function App() {
   }
 
   async function deleteProduct(product) {
-    if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
     setBusy(`delete-${product.id}`);
     try {
       await api(`/api/products/${product.id}`, { method: 'DELETE' }, token);
       await refreshCatalog();
-      flash('Product deleted.', 'info');
+      flash(`Deleted product "${product.name}".`, 'info');
     } catch (error) {
       flash(error.message, 'error');
     } finally {
@@ -245,9 +310,13 @@ export default function App() {
   async function restockProduct(productId, quantity) {
     setBusy(`stock-${productId}`);
     try {
-      const stock = await api(`/api/inventory/${productId}/restock`, { method: 'PUT', body: JSON.stringify({ quantity: Number(quantity) }) }, token);
+      const stock = await api(
+        `/api/inventory/${productId}/restock`,
+        { method: 'PUT', body: JSON.stringify({ quantity: Number(quantity) }) },
+        token,
+      );
       setInventory((current) => ({ ...current, [productId]: stock }));
-      flash(`Added ${quantity} unit${Number(quantity) === 1 ? '' : 's'} to inventory.`);
+      flash(`Restocked ${quantity} unit${Number(quantity) === 1 ? '' : 's'} into available inventory.`);
       return true;
     } catch (error) {
       flash(error.message, 'error');
@@ -279,16 +348,93 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Header session={session} view={view} itemCount={cart.itemCount} onNavigate={setView} onAdmin={openAdmin} onLogout={logout} />
+      {/* Toast Notification Container */}
       <Toast notice={notice} onDismiss={() => setNotice(null)} />
-      <main>
-        {view === 'shop' && <CatalogPage products={visibleProducts} allProducts={products} inventory={inventory} categories={categories} category={category} query={query} loading={catalogLoading} busy={busy} onQuery={setQuery} onCategory={setCategory} onAdd={addToCart} onClear={() => { setQuery(''); setCategory('All'); }} />}
-        {view === 'auth' && <AuthPage onSubmit={authenticate} busy={busy === 'auth'} />}
-        {view === 'cart' && <CartPage cart={cart} busy={busy} onUpdate={updateCart} onRemove={removeFromCart} onCheckout={checkout} onShop={() => setView('shop')} paymentMethod={paymentMethod} onPaymentMethodChange={setPaymentMethod} />}
-        {view === 'orders' && <OrdersPage orders={orders} busy={busy} onCancel={cancelOrder} onShop={() => setView('shop')} />}
-        {view === 'admin' && isAdmin(session) && <AdminPage products={products} inventory={inventory} orders={adminOrders} busy={busy} onSave={saveProduct} onDelete={deleteProduct} onRestock={restockProduct} onTransition={transitionOrder} onRefresh={() => Promise.all([refreshCatalog(), refreshAdminOrders()])} />}
-      </main>
-      <Footer />
+
+      {/* Admin View has dedicated sidebar layout */}
+      {view === 'admin' && isAdmin(session) ? (
+        <AdminPage
+          products={products}
+          inventory={inventory}
+          orders={adminOrders}
+          busy={busy}
+          onSaveProduct={saveProduct}
+          onDeleteProduct={deleteProduct}
+          onRestockProduct={restockProduct}
+          onTransitionOrder={transitionOrder}
+          onRefresh={async () => {
+            setBusy('refresh');
+            await Promise.all([refreshCatalog(), refreshAdminOrders()]);
+            setBusy('');
+            flash('Catalog and order data refreshed.');
+          }}
+          onBackToStore={() => setView('shop')}
+          onLogout={logout}
+          session={session}
+        />
+      ) : (
+        /* Customer Storefront Layout */
+        <>
+          <Header
+            session={session}
+            view={view}
+            itemCount={cart.itemCount}
+            query={query}
+            onQuery={setQuery}
+            onNavigate={setView}
+            onAdmin={openAdmin}
+            onLogout={logout}
+          />
+          <main className="main-content">
+            {view === 'shop' && (
+              <CatalogPage
+                products={visibleProducts}
+                allProducts={products}
+                inventory={inventory}
+                categories={categories}
+                category={category}
+                query={query}
+                loading={catalogLoading}
+                busy={busy}
+                onQuery={setQuery}
+                onCategory={setCategory}
+                onAdd={addToCart}
+                onClear={() => {
+                  setQuery('');
+                  setCategory('All');
+                }}
+              />
+            )}
+            {view === 'auth' && (
+              <AuthPage
+                onSubmit={authenticate}
+                busy={busy === 'auth'}
+              />
+            )}
+            {view === 'cart' && (
+              <CartPage
+                cart={cart}
+                busy={busy}
+                onUpdate={updateCart}
+                onRemove={removeFromCart}
+                onCheckout={checkout}
+                onShop={() => setView('shop')}
+                paymentMethod={paymentMethod}
+                onPaymentMethodChange={setPaymentMethod}
+              />
+            )}
+            {view === 'orders' && (
+              <OrdersPage
+                orders={orders}
+                busy={busy}
+                onCancel={cancelOrder}
+                onShop={() => setView('shop')}
+              />
+            )}
+          </main>
+          <Footer />
+        </>
+      )}
     </div>
   );
 }

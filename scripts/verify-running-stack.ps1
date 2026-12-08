@@ -3,6 +3,7 @@ param(
     [int]$GatewayPort = 0,
     [int]$FrontendPort = 0,
     [int]$KafkaUiPort = 0,
+    [int]$PaymentPort = 0,
     [string]$EnvFile = ''
 )
 
@@ -63,6 +64,7 @@ $settings = Read-DotEnv $EnvFile
 $GatewayPort = Resolve-Port $GatewayPort 'API_GATEWAY_HOST_PORT' $settings 8080
 $FrontendPort = Resolve-Port $FrontendPort 'FRONTEND_HOST_PORT' $settings 3000
 $KafkaUiPort = Resolve-Port $KafkaUiPort 'KAFKA_UI_HOST_PORT' $settings 8087
+$PaymentPort = Resolve-Port $PaymentPort 'PAYMENT_HOST_PORT' $settings 8088
 $gateway = "http://localhost:$GatewayPort"
 $results = @()
 
@@ -71,7 +73,7 @@ $results += Assert-HttpOk 'Catalog through Gateway' "$gateway/api/products"
 $results += Assert-HttpOk 'React frontend' "http://localhost:$FrontendPort/"
 $results += Assert-HttpOk 'Kafka monitoring UI' "http://localhost:$KafkaUiPort/actuator/health"
 
-foreach ($port in 8081..8086) {
+foreach ($port in @(8081..8086 + $PaymentPort)) {
     $results += Assert-HttpOk "OpenAPI $port" "http://localhost:$port/v3/api-docs"
 }
 

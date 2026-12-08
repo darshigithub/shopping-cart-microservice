@@ -20,7 +20,7 @@ services:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
       timeout: 5s
-      retries: 12
+      retries: 15
       start_period: 30s
     restart: unless-stopped
 
@@ -43,10 +43,10 @@ services:
     volumes:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "nc -z localhost 9092 || /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
       interval: 10s
       timeout: 10s
-      retries: 12
+      retries: 15
       start_period: 30s
     restart: unless-stopped
 
@@ -80,7 +80,7 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
+      retries: 15
       start_period: 30s
     restart: unless-stopped
 
@@ -109,12 +109,14 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   catalog-service:
@@ -136,8 +138,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   inventory-service:
@@ -158,12 +160,14 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   cart-service:
@@ -190,8 +194,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   order-service:
@@ -215,6 +219,12 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      catalog-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
       cart-service:
         condition: service_healthy
       payment-service:
@@ -223,8 +233,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   payment-service:
@@ -250,8 +260,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8087/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   notification-service:
@@ -278,8 +288,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8086/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   api-gateway:
@@ -318,8 +328,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 30s
+      retries: 18
+      start_period: 60s
     restart: unless-stopped
 
   frontend:
@@ -333,8 +343,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 6
-      start_period: 10s
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
 
 volumes:

@@ -22,9 +22,12 @@ public class DomainEventConsumer {
 
     @KafkaListener(topics = "user-events")
     public void user(String payload) {
-        process(payload, "Welcome to Shopping Cart",
-                node -> "Welcome, " + text(node, "name") + ". Your account is ready.",
-                node -> List.of(text(node, "email")));
+        try {
+            JsonNode node = json.readTree(payload); String id = text(node, "eventId");
+            if (id.isBlank() || !seen.add(id) || text(node, "email").isBlank()) return;
+            templates.send(text(node, "email"), "Welcome to Shopping Cart", "welcome.html", Map.of(
+                    "customerName", text(node, "name"), "email", text(node, "email"), "shopUrl", "http://localhost:3000"));
+        } catch (Exception e) { log.error("Unable to consume user event", e); }
     }
 
     @KafkaListener(topics = "inventory-events")

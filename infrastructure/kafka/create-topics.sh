@@ -4,7 +4,7 @@ set -eu
 bootstrap_servers="${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
 
 for topic in user-events order-events inventory-events payment-events; do
-  timeout 5s /opt/kafka/bin/kafka-topics.sh \
+  timeout 30s /opt/kafka/bin/kafka-topics.sh \
     --bootstrap-server "${bootstrap_servers}" \
     --create \
     --if-not-exists \

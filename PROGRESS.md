@@ -50,6 +50,8 @@ Payment + Notification + Product Data Enhancement
 - [x] Checkout success/failure integration: confirm and clear cart only after successful payment; release inventory and retain cart on failure
 - [x] Repeatable product and inventory seed expansion plus frontend payment-method selection
 - [x] Payment-failure HTML email template and order-event routing
+- [x] Verified SMTP welcome and order-confirmation notification delivery in the running Docker stack
+- [x] Verified ADMIN fulfillment transition from CONFIRMED -> SHIPPED -> DELIVERED through the Gateway
 
 # Pending
 
